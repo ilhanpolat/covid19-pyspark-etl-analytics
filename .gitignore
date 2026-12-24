@@ -1,0 +1,44 @@
+# Raw datasets
+covid-dataset/
+*.csv
+
+# Generated ETL outputs
+output/
+*.parquet
+_SUCCESS
+*.crc
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Spark temporary files
+spark-warehouse/
+metastore_db/
+derby.log
+spark-events/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
