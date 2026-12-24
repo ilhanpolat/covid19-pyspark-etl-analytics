@@ -197,9 +197,28 @@ All row count validation checks passed!
 Data reconciliation passed!
 ```
 
-## 10. How to Run
+## 10. Repository Structure
 
-### Requirements
+```text
+covid19-pyspark-etl-analytics/
+├── COVID19_PySpark_ETL_and_Analytics.ipynb
+├── README.md
+├── requirements.txt
+└── .gitignore
+```
+
+| File | Purpose |
+|---|---|
+| COVID19_PySpark_ETL_and_Analytics.ipynb | Complete ETL pipeline, explanations, and analytical results |
+| README.md | Project documentation |
+| requirements.txt | Python dependency management |
+| .gitignore | Excludes raw datasets, generated outputs, temporary files, and local configurations |
+
+The `covid-dataset/` and `output/` directories are created automatically during execution and are intentionally excluded from version control.
+
+## 11. Installation & Execution
+
+### Prerequisites
 
 - Python 3.11
 - PySpark 3.5.0
@@ -209,21 +228,36 @@ Data reconciliation passed!
 
 ### Install Dependencies
 
+Run the following command from the repository root:
+
 ```bash
-pip install pyspark==3.5.0 notebook
+pip install -r requirements.txt
 ```
 
-### Run the Project
+### Start Jupyter Notebook
 
 ```bash
 jupyter notebook
 ```
 
-Open the project notebook and execute the cells sequentially.
+Open the following notebook:
 
-The pipeline downloads the source dataset, performs the ETL process, validates the results, and generates four Parquet datasets.
+```text
+COVID19_PySpark_ETL_and_Analytics.ipynb
+```
 
-## 11. Limitations
+Execute the notebook cells sequentially.
+
+The pipeline automatically:
+
+1. Downloads the source dataset.
+2. Performs data profiling, cleansing, and deduplication.
+3. Enriches the cleaned data.
+4. Calculates country, continent, and monthly KPIs.
+5. Generates four Parquet datasets.
+6. Performs automated data validation and reconciliation.
+
+## 12. Limitations
 
 This project uses historical reported COVID-19 data rather than real-time observations.
 
@@ -231,7 +265,9 @@ Reporting gaps, missing values, and different reporting dates may affect KPI com
 
 The calculated case fatality ratio represents reported cumulative deaths relative to reported cumulative cases, not the infection fatality rate.
 
-## 12. Future Improvements
+The original execution results may differ from future runs if the upstream dataset changes.
+
+## 13. Future Improvements
 
 - Apache Airflow orchestration
 - Incremental data processing
@@ -240,7 +276,7 @@ The calculated case fatality ratio represents reported cumulative deaths relativ
 - Automated testing and CI/CD
 - Power BI visualization
 
-## 13. Author
+## 14. Author
 
 **Ilhan Polat**
 
