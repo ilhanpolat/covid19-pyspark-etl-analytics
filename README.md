@@ -1,12 +1,12 @@
 # COVID-19 Data Engineering & Analytics with PySpark
 
-## Project Overview
+## 1. Project Overview
 
 An end-to-end batch ETL pipeline built with Apache Spark and PySpark to process, clean, transform, and analyze historical global COVID-19 data.
 
-The project focuses on data quality, efficient transformations, information-preserving deduplication, KPI calculation, and automated data validation.
+The project focuses on data quality, NULL-safe deduplication, efficient data transformations, analytical KPI calculation, and automated data reconciliation.
 
-## Technologies Used
+## 2. Technologies Used
 
 - Apache Spark / PySpark
 - Python
@@ -16,7 +16,7 @@ The project focuses on data quality, efficient transformations, information-pres
 - Jupyter Notebook
 - Docker
 
-## Data Source
+## 3. Data Source
 
 The project uses the historical COVID-19 dataset provided by [Our World in Data (OWID)](https://github.com/owid/covid-19-data).
 
@@ -30,27 +30,31 @@ The project uses the historical COVID-19 dataset provided by [Our World in Data 
 | Countries and Territories in KPI Output | 234 |
 | Continents | 6 |
 
-## Pipeline Architecture
+These figures represent the dataset snapshot used during the original project execution.
+
+## 4. Pipeline Architecture
 
 ```mermaid
 flowchart TD
     A[OWID COVID-19 CSV] --> B[Extract - Spark DataFrame]
-    B --> C[Data Profiling]
-    C --> D[Data Cleansing and Deduplication]
-    D --> E[Data Enrichment]
-    E --> F[KPI Calculation]
-    F --> G[Country KPIs]
-    F --> H[Continent KPIs]
-    F --> I[Monthly KPIs]
-    E --> J[Clean Dataset]
-    G --> K[Parquet Storage]
-    H --> K
-    I --> K
-    J --> K
-    K --> L[Data Validation and Reconciliation]
+    B --> C[Schema Inspection and Data Profiling]
+    C --> D[Data Filtering and Cleansing]
+    D --> E[Duplicate and Conflict Detection]
+    E --> F[NULL-safe Deduplication]
+    F --> G[Data Quality Validation]
+    G --> H[Data Enrichment]
+    H --> I[Country KPIs]
+    I --> J[Continent KPIs]
+    H --> K[Monthly KPIs and Trends]
+    H --> L[Clean Dataset]
+    I --> M[Parquet Storage]
+    J --> M
+    K --> M
+    L --> M
+    M --> N[Data Validation and Reconciliation]
 ```
 
-## ETL Process
+## 5. ETL Process
 
 ### Extract
 
@@ -64,16 +68,58 @@ flowchart TD
 - Exclude aggregated geographic records to prevent double counting.
 - Detect duplicate country-date keys and conflicting values.
 - Merge complementary duplicate records without information loss.
-- Create date-based analytical columns.
+- Derive year, month, and year-month columns.
 - Calculate country, continent, and monthly KPIs.
 
 ### Load
 
-- Store processed datasets in Parquet format.
+- Write processed datasets in Parquet format.
 - Partition the clean dataset by year.
 - Reload and validate the generated datasets.
 
-## Key Performance Indicators (KPIs)
+## 6. Key Data Engineering Features
+
+### Data Quality & Validation
+
+- Schema inspection and missing value profiling.
+- Composite key uniqueness validation.
+- Exact duplicate and conflicting value detection.
+- Preservation of missing values instead of automatically replacing them with zero.
+- Automated data quality checks using assertions.
+
+### NULL-safe Deduplication
+
+- Composite key based on country code and date.
+- Removal of 1,408 extra duplicate rows by merging complementary records.
+- Information preservation using `first(ignorenulls=True)`.
+- NULL-safe source-to-target comparisons using `eqNullSafe()`.
+- Zero remaining duplicate keys and zero information loss in the selected columns.
+
+### Window Functions
+
+- Latest non-null record selection using `row_number()`.
+- Month-over-month trend analysis using `lag()`.
+- Country-level window partitioning and chronological ordering.
+- Calendar-month validation to avoid comparing non-consecutive months.
+
+### Spark Performance Optimization
+
+- Early filtering and column selection.
+- Broadcast Join to reduce join-related shuffle.
+- Built-in Spark SQL functions instead of Python UDFs.
+- Columnar Parquet storage.
+- Year-based partitioning to support partition pruning.
+
+### Data Reconciliation
+
+- Source-to-target row count validation.
+- Country-to-continent aggregate reconciliation.
+- Automated validation of total cases and deaths.
+- Assertion-based validation checks.
+
+## 7. Key Performance Indicators (KPIs)
+
+### Country and Continent KPIs
 
 | KPI | Purpose |
 |---|---|
@@ -81,28 +127,28 @@ flowchart TD
 | Total Deaths | Latest reported cumulative deaths |
 | Case Fatality Ratio (CFR) | Reported deaths relative to reported cases |
 | Location Count | Number of included countries and territories |
+| Last Reported Cases Date | Track case data availability |
+| Last Reported Deaths Date | Track death data availability |
+
+### Monthly KPIs
+
+| KPI | Purpose |
+|---|---|
 | Monthly Cases | Track monthly reported case activity |
 | Monthly Deaths | Track monthly reported deaths |
-| Reporting Days | Measure non-null case and death observations |
-| Data Completeness (%) | Assess the completeness of available daily records |
-| Month-over-Month Change | Measure absolute and percentage changes in monthly cases |
+| Case Reporting Days | Count non-null case observations |
+| Death Reporting Days | Count non-null death observations |
+| Recorded Days | Count available daily records |
+| Case Completeness (%) | Assess case data completeness |
+| Death Completeness (%) | Assess death data completeness |
+| Monthly Cases Change | Measure absolute monthly change |
+| Monthly Cases Change (%) | Measure percentage monthly change |
 
 The latest available case and death totals are selected independently, while their reporting dates are preserved for transparency.
 
-Missing values are not automatically replaced with zero.
+Monthly completeness indicators help identify potentially incomplete reporting periods.
 
-## Spark Best Practices Applied
-
-- Early filtering and column selection
-- Built-in Spark SQL functions instead of Python UDFs
-- Broadcast Join for a small dataset
-- Window Functions for latest-record selection and trend analysis
-- NULL-safe comparisons
-- Columnar Parquet storage
-- Year-based partitioning
-- Automated data validation
-
-## Output Datasets
+## 8. Output Datasets
 
 | Dataset | Granularity | Records |
 |---|---|---:|
@@ -111,35 +157,63 @@ Missing values are not automatically replaced with zero.
 | continent_kpis | Continent | 6 |
 | monthly_kpis | Country/territory per month | 13,433 |
 
-## Data Quality & Validation
+The processed datasets are stored in the following structure:
+
+```text
+output/covid19/
+├── clean_data/
+│   ├── year=2020/
+│   ├── year=2021/
+│   ├── year=2022/
+│   ├── year=2023/
+│   └── year=2024/
+├── country_kpis/
+├── continent_kpis/
+└── monthly_kpis/
+```
+
+## 9. Data Quality & Validation Results
 
 | Validation Check | Result |
-|---|---|
+|---|---:|
+| Original Records | 429,435 |
+| Excluded Aggregate Records | 26,525 |
+| Records Before Deduplication | 402,910 |
 | Duplicate Key Groups Identified | 1,408 |
+| Exact Duplicate Records | 0 |
+| Extra Duplicate Rows Removed | 1,408 |
 | Conflicting Key Groups | 0 |
 | Remaining Duplicate Keys | 0 |
 | Source Rows with Information Loss | 0 |
+| Final Clean Records | 401,502 |
 | Parquet Row Count Validation | Passed |
 | Country-to-Continent Reconciliation | Passed |
 
 All implemented validation checks passed in the saved execution.
 
-## How to Run
+```text
+Deduplication validation passed!
+All row count validation checks passed!
+Data reconciliation passed!
+```
 
-Requirements:
+## 10. How to Run
+
+### Requirements
 
 - Python 3.11
 - PySpark 3.5.0
 - Compatible Java runtime
 - Jupyter Notebook
+- Internet access for the initial dataset download
 
-Install dependencies:
+### Install Dependencies
 
 ```bash
 pip install pyspark==3.5.0 notebook
 ```
 
-Start Jupyter:
+### Run the Project
 
 ```bash
 jupyter notebook
@@ -147,25 +221,29 @@ jupyter notebook
 
 Open the project notebook and execute the cells sequentially.
 
-The pipeline downloads the source dataset and generates four Parquet datasets under `output/covid19/`.
+The pipeline downloads the source dataset, performs the ETL process, validates the results, and generates four Parquet datasets.
 
-## Limitations
+## 11. Limitations
 
-This project uses historical reported COVID-19 data. Missing observations, reporting gaps, and different reporting dates may affect KPI comparisons. The results are intended for data engineering and analytical purposes.
+This project uses historical reported COVID-19 data rather than real-time observations.
 
-## Future Improvements
+Reporting gaps, missing values, and different reporting dates may affect KPI comparisons. Completeness indicators measure non-null values relative to available daily records.
+
+The calculated case fatality ratio represents reported cumulative deaths relative to reported cumulative cases, not the infection fatality rate.
+
+## 12. Future Improvements
 
 - Apache Airflow orchestration
 - Incremental data processing
-- AWS S3 and Glue integration
+- AWS S3 and AWS Glue integration
 - Databricks deployment
 - Automated testing and CI/CD
 - Power BI visualization
 
-## Author
+## 13. Author
 
 **Ilhan Polat**
 
-Data Engineering | Python | SQL | Apache Spark | ETL | Cloud Technologies
+Data Engineering | Apache Spark | Python | SQL | ETL | Cloud Technologies
 
 Developed as part of my Data Engineering training and professional portfolio.
